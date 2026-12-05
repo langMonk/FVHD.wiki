@@ -9,13 +9,11 @@ After the neighbour search the fit runs on `device`.
 
 ## Choosing a device
 
-```mermaid
-flowchart LR
-    A{"CUDA GPU?"} -->|yes| C["cuda"]
-    A -->|no| B{"MPS and points × epochs<br/>at least 8 × 10⁸?<br/>(10⁷ without the fast extra)"}
-    B -->|yes| M["mps"]
-    B -->|no| P["cpu"]
-```
+| Hardware | Size of the fit, points × epochs | `device="auto"` picks |
+|---|---|---|
+| CUDA GPU | any | `"cuda"` |
+| Apple silicon GPU | at least 8 × 10⁸, or 10⁷ without the `fast` extra | `"mps"` |
+| anything else, or a smaller fit | | `"cpu"` |
 
 - **Threshold:** 8 × 10⁸ is, for example, 400,000 points over 2,000 epochs. There the GPU repays the time it takes to compile. Without the `fast` extra the CPU is slower, so MPS takes over from 10⁷.
 - **Record:** the fitted `device_` holds the choice.

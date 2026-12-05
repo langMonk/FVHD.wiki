@@ -5,16 +5,11 @@
 
 ## Search
 
-```mermaid
-flowchart LR
-    A{"knn_backend"} -->|exact| E["scikit-learn<br/>exact"]
-    A -->|nndescent| N["PyNNDescent<br/>approximate"]
-    A -->|auto, the default| B{"over 100,000<br/>points?"}
-    B -->|no| E
-    B -->|yes| C{"fast extra installed<br/>and metric supported?"}
-    C -->|yes| N
-    C -->|no| W["exact, with a warning"]
-```
+| `knn_backend` | Up to 100,000 points | Above 100,000 points |
+|---|---|---|
+| `"auto"` (default) | exact, scikit-learn | approximate, PyNNDescent, if the `fast` extra is installed and supports the `metric`; otherwise exact, with a warning |
+| `"exact"` | exact | exact |
+| `"nndescent"` | approximate | approximate |
 
 PyNNDescent details:
 - **Neighbours:** it searches at least 30, since fewer lower its recall. Rows it leaves short are searched exactly.
