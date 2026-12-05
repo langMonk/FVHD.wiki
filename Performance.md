@@ -40,9 +40,11 @@ Milliseconds per epoch on an Apple M4 Max (10 performance and 4 efficiency cores
 
 On the CPU `compile=True` is the Numba kernel. With 8 threads it takes 0.45 and 7.9 ms, against 2.87 and 32.7 ms for v0.2.0 on 8 threads. Compiled epochs of the late phase take about a quarter longer on MPS and 15% longer on the CPU. `rn_targets="unit"` and `kernel="cauchy"` pick their shifted pairs inside the compiled step, so they take as long as the defaults.
 
+[`spread`](Method#spread) recomputes its density every 4 late epochs, which takes 0.30 ms on MPS and 0.39 ms on the CPU for 60,000 points, and reads it at every point in every late epoch, inside the compiled step. On MNIST it adds about 3% to the fit (graph and embedding) on either device.
+
 ## Memory
 
-At its peak a fit without compiling, which keeps more temporary tensors, held 595 MiB on MPS for 1,000,000 points and 5.4 GiB for 10,000,000: about 600 bytes per point. 256 of them are the 32 candidate random partners of each point and their target distances, which `rn_targets="unit"` does not need. CUDA holds the same tensors, so 10,000,000 points should fit on a 16 GB GPU. Velocities stay in float32: float16 would save 4 bytes per point, and a compiled epoch of 1,000,000 points took 1.42 ms instead of 1.52, within the spread between runs.
+At its peak a fit without compiling, which keeps more temporary tensors, held 595 MiB on MPS for 1,000,000 points and 5.4 GiB for 10,000,000: about 600 bytes per point. 256 of them are the 32 candidate random partners of each point and their target distances, which `rn_targets="unit"` does not need. CUDA holds the same tensors, so 10,000,000 points should fit on a 16 GB GPU. The late phase adds the averaged push of each point (8 bytes per point in 2 dimensions) and the grid of `spread`, at most 8.5 MB. Velocities stay in float32: float16 would save 4 bytes per point, and a compiled epoch of 1,000,000 points took 1.42 ms instead of 1.52, within the spread between runs.
 
 ## Testing devices
 

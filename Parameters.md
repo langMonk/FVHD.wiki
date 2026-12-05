@@ -10,10 +10,13 @@ Pass options as keyword arguments, or keep them in one object with `FVHD(config=
 - `rn_resample_every`: Epochs between new random partners (default: 1; `0` draws them once, as in the published method). Ignored with an `optimizer`, which keeps them fixed
 - `c`: Weight of the random pairs (default: `None`, which picks 2 for `rn_targets="distance"`, 0.1 for `rn_targets="unit"` or with an `optimizer`, and 30 for `kernel="cauchy"`)
 - `rn_targets`: Target distance of a random pair: `"distance"` (default), its distance in `X` scaled to a mean of 1, or `"unit"`, always 1 as in the published method. Ignored with `kernel="cauchy"`. See [Random-pair targets](Method#random-pair-targets)
+- `rn_target_exponent`: Power of a pair's distance in `X` before the targets are scaled to a mean of 1 (default: 1.5; 1 keeps them proportional to the distances). Only with `rn_targets="distance"`. See [Random-pair targets](Method#random-pair-targets)
 - `kernel`: Force along the edges: `"stress"` (default) or the heavy-tailed `"cauchy"`. See [Cauchy kernel](Method#cauchy-kernel)
 - `mutual_neighbors_epochs`: Length of the late phase, in epochs (default: 300; `None` turns it off). Ignored with an `optimizer`. See [Late phase](Method#late-phase)
+- `spread`: How hard the late phase pushes points out of crowded places (default: 0.5; `None` or 0 turns it off). Only with `n_components=2`. See [Spread](Method#spread)
 - `mutual_helper_factor`: Size of the late-phase helper graph, in multiples of `nn` (default: 4)
 - `shared_neighbors`: Weight each neighbour edge by the neighbours its two points share, counting this many per point (default: `None`, which turns it off; at least `nn`). See [Shared-neighbour weights](Method#shared-neighbour-weights)
+- `rank_decay`: Weight the edge to a point's r-th nearest neighbour by r^-`rank_decay`, scaled to a mean of 1 (default: `None`, which weights the edges alike). Multiplies the `shared_neighbors` weights. See [Rank weights](Method#rank-weights)
 
 ## Optimisation
 

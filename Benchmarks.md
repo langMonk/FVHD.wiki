@@ -67,10 +67,10 @@ Times are medians over the seeds, so they leave out the just-in-time compilation
 
 | File | Contents |
 |---|---|
-| [`comparison`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison.md), [`comparison-cpu`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison-cpu.md) | FVHD on MPS and on the CPU, UMAP and openTSNE, on MNIST and EMNIST, at `83c9f4d` |
+| [`comparison`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison.md), [`comparison-cpu`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison-cpu.md) | FVHD on MPS and on the CPU, UMAP and openTSNE, on MNIST and EMNIST, at `d0f452f` |
 | [`emnist-byclass`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/emnist-byclass.md), [`emnist-byclass-cpu`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/emnist-byclass-cpu.md) | The same methods on all 814,255 images of EMNIST ByClass, one seed |
-| [`d490bb6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/d490bb6.md) | The FVHD baseline: the defaults, unit targets, the Cauchy kernel and no late phase, plus PCA, on MNIST, EMNIST, the grid, the torus and the digits |
-| [`5cf4bd6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/5cf4bd6.md), [`1764c44`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/1764c44.md) | The same methods at earlier commits |
+| [`d0f452f`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/d0f452f.md) | The FVHD baseline: the defaults, unit targets, the Cauchy kernel, no late phase, no `spread` and `rank_decay=0.5`, plus PCA, on MNIST, EMNIST, the grid, the torus and the digits |
+| [`d490bb6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/d490bb6.md), [`5cf4bd6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/5cf4bd6.md), [`1764c44`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/1764c44.md) | The same methods at earlier commits |
 | [`f01872e`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/f01872e.md) | FVHD with the defaults of `f01872e`, plus PCA |
 | [`v0.2.0`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/v0.2.0.md) | FVHD 0.2.0 without the late phase, with 100 late epochs (as in its `main.py`) and with its defaults, plus PCA |
 | [`references`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/references.md) | UMAP, openTSNE, PaCMAP and TriMap on MNIST, EMNIST, the grid and the torus |
@@ -81,13 +81,15 @@ What each FVHD baseline changed:
 - **`f01872e` → `1764c44`**, [distance targets](Method#random-pair-targets): triplet accuracy rose on all five datasets and `cf10` stayed within 0.002. MNIST embedded in 1.5 s instead of 4.0 s, as the velocity cap no longer waits for the host.
 - **`1764c44` → `5cf4bd6`**, the device engine with a compiled step: every score stayed within the seed spread, MNIST and EMNIST embedded in 0.2 s instead of 1.5 s on MPS, and the peak memory fell from 1.2 to 0.5 GiB per million points.
 - **`5cf4bd6` → `d490bb6`**, approximate search, the Numba kernel, shifted random pairs and the point order: every score stayed within the seed spread, and the graph of MNIST took 0.8 s instead of 1.2 s.
+- **`d490bb6` → `d0f452f`**, the [averaged late push](Method#late-phase), [`rn_target_exponent=1.5`](Method#random-pair-targets) and [`spread=0.5`](Method#spread): `Q_NX(15)` and `AUC R_NX` rose on all five datasets, MNIST from 0.230 to 0.266 and from 0.261 to 0.302, EMNIST from 0.245 to 0.274 and from 0.224 to 0.248, and so did triplet accuracy. `cf10` stayed within 0.003, and `cf100` fell by 0.007 on MNIST and 0.023 on EMNIST. A fit of MNIST, graph and embedding, took 4% longer on MPS and 3% longer on the CPU.
 
-To reproduce `d490bb6` (about 3 minutes on Apple silicon):
+To reproduce `d0f452f` (about 5 minutes on Apple silicon):
 
 ```bash
 uv run python -m benchmarks run --datasets mnist emnist grid torus digits \
-  --methods fvhd "fvhd:rn_targets=unit" "fvhd:kernel=cauchy" "fvhd:mutual_neighbors_epochs=None" pca \
-  --out benchmarks/results/d490bb6.json
+  --methods fvhd "fvhd:rn_targets=unit" "fvhd:kernel=cauchy" "fvhd:mutual_neighbors_epochs=None" \
+  "fvhd:spread=None" "fvhd:rank_decay=0.5" pca \
+  --out benchmarks/results/d0f452f.json
 ```
 
 `emnist-byclass` has no loader of its own. It holds the training and test images of the ByClass split, scaled to [0, 1] and reduced with `PCA(n_components=50, random_state=0)`, saved as `X` (float32) and `y` in an `.npz` file and run with `--datasets npz:emnist-byclass.npz --max-samples 1000000 --seeds 1`.
