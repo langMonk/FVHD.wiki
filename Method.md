@@ -8,15 +8,16 @@ The method comes from the ICCS 2020 and ICCS 2023 papers listed in the [README](
 ## One epoch
 
 ```mermaid
-flowchart TB
-    P["Positions x"] --> N["Neighbour edges<br/>pull toward each other"]
-    P --> R["Random pairs<br/>pushed or pulled toward a target distance"]
-    P -. late phase .-> D["spread<br/>push out of crowded places"]
-    N --> F["Force on each point"]
-    R --> F
-    D -.-> F
-    F --> V["velocity = 0.9 · velocity − 0.3 · force<br/>speed capped at 1"]
-    V --> S["x += eta · velocity<br/>eta decays linearly to 0"]
+flowchart LR
+    subgraph forces ["Force on each point"]
+        direction TB
+        N["Neighbour edges<br/>pull together"]
+        R["Random pairs<br/>toward a target distance"]
+        D["spread, late phase only<br/>out of crowded places"]
+    end
+    forces --> V["Momentum<br/>v = 0.9 v − 0.3 F"] --> C["Speed cap<br/>speed ≤ 1"] --> S["Step<br/>x += eta · v"]
+    classDef late stroke-dasharray: 4 3
+    class D late
 ```
 
 ## Forces
@@ -29,7 +30,7 @@ stress = Σ over neighbour pairs of d²  +  c · Σ over random pairs of (t − 
 
 - `d` is a distance in the embedding, and `t` is the target distance of a random pair.
 - **Momentum:** each point's velocity becomes `0.9 * velocity - 0.3 * force`.
-- **Step:** the point moves by `eta * velocity`, with `eta` set by `schedule`.
+- **Step:** the point moves by `eta * velocity`, with `eta` set by `schedule`; by default it decays linearly to 0.
 - **Speed cap:** with `velocity_limit`, the speed is capped at 1 and damped by 5% every epoch.
 
 ## The two phases
