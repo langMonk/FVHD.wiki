@@ -17,14 +17,16 @@ embedding = FVHD(device="auto", random_state=0).fit_transform(X)  # X: (n_sample
 ## What a fit does
 
 ```mermaid
-flowchart LR
-    X[("X<br/>n × d")] --> S["Neighbour search<br/>exact or NNDescent"]
-    S --> G["kNN graph<br/>nn = 8 per point"]
-    G --> O["Point order<br/>from 100,000 points"]
-    O --> I["PCA start"]
-    I --> M["Main phase<br/>epochs 1–1,700"]
-    M --> L["Late phase<br/>last 300 epochs"]
-    L --> E[("Embedding<br/>n × 2")]
+flowchart TB
+    subgraph build ["1 · Build the graph"]
+        direction LR
+        X[("X, n × d")] --> S["Neighbour search<br/>exact or NNDescent"] --> G["kNN graph<br/>nn = 8 per point"] --> O["Point order<br/>from 100,000 points"]
+    end
+    subgraph lay ["2 · Lay it out"]
+        direction LR
+        I["PCA start"] --> M["Main phase<br/>epochs 1–1,700"] --> L["Late phase<br/>last 300 epochs"] --> E[("Embedding, n × 2")]
+    end
+    build --> lay
 ```
 
 - **[Neighbour graphs](Neighbour-graphs):** how the graph is found, or how to pass your own.

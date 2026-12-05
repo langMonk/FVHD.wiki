@@ -89,7 +89,7 @@ viskit's `Reverse` generator does the opposite: it keeps the one-sided edges, un
 The mutual neighbours pull each class together with forces of constant size, which can shrink a class into a thin curve (the middle panel above). With `spread` (0.5 by default) every point is also pushed down the gradient of the layout's density. Crowded places thin out, and the classes keep their area.
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Late phase starts:<br/>fix a grid of about √N × √N cells<br/>over the 0.1–99.9% quantiles"] --> B["Every 4 epochs:<br/>spread each point over its<br/>4 nearest grid nodes"]
     B --> C["Blur with a one-cell Gaussian<br/>and take the slope:<br/>density gradient per cell"]
     C --> D["Every epoch:<br/>each point reads the gradient<br/>and adds spread × gradient<br/>to its force"]
