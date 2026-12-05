@@ -1,21 +1,58 @@
 # Neighbour graphs
 
+> [!TIP]
+> **In short:** FVHD finds the graph itself, exactly up to 100,000 points and approximately above that. Approximate graphs cost almost nothing in quality. You can also pass a graph, save it to a file, and fit without `X` at all.
+
 ## Search
 
-`knn_backend="auto"` searches exactly, with scikit-learn, up to 100,000 points, and approximately above that, with PyNNDescent, when the `fast` extra is installed and supports the `metric`. Without it a large search warns and stays exact. `"exact"` and `"nndescent"` choose one.
+```mermaid
+flowchart LR
+    A{"knn_backend"} -->|exact| E["scikit-learn<br/>exact"]
+    A -->|nndescent| N["PyNNDescent<br/>approximate"]
+    A -->|auto, the default| B{"over 100,000<br/>points?"}
+    B -->|no| E
+    B -->|yes| C{"fast extra installed<br/>and metric supported?"}
+    C -->|yes| N
+    C -->|no| W["exact, with a warning"]
+```
 
-PyNNDescent searches at least 30 neighbours, since fewer lower its recall, and rows it leaves short are searched exactly. With an integer `random_state` its graph repeats. Its first use compiles its code, which then stays cached on disk.
+PyNNDescent details:
+- **Neighbours:** it searches at least 30, since fewer lower its recall. Rows it leaves short are searched exactly.
+- **Repeatability:** with an integer `random_state` its graph repeats.
+- **First use:** it compiles its code, which then stays cached on disk.
 
-On the 814,255 images of EMNIST ByClass, reduced to 50 dimensions, the approximate graph took 5.5 s instead of 158 s and found 99.9% of the 8 nearest exact neighbours and 99.8% of the 32 nearest. `cf10` of the embedding was 0.723 with either. A graph can be far less exact before the embedding suffers. With a share of each point's 32 exact neighbours replaced by random points (60,000 points, 3 seeds), `cf10` was:
+### How exact does the graph need to be?
+
+Not very. On EMNIST ByClass (814,255 images, 50 dimensions):
+
+| | Exact | Approximate |
+|---|---|---|
+| Time | 158 s | **5.5 s** |
+| Recall of the 8 / 32 nearest | 100% | 99.9% / 99.8% |
+| `cf10` of the embedding | 0.723 | 0.723 |
+
+To see how much recall can drop, a share of each point's 32 exact neighbours was replaced by random points (60,000 points, 3 seeds):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/langMonk/FVHD/images/recall-dark.png">
+  <img alt="cf10 change against recall: at 0.95 recall MNIST loses 0.002 and EMNIST 0.007; at 0.80 they lose 0.015 and 0.030" src="https://raw.githubusercontent.com/wiki/langMonk/FVHD/images/recall-light.png">
+</picture>
+
+<details>
+<summary>The numbers</summary>
 
 | Recall | 1.00 | 0.99 | 0.95 | 0.90 | 0.80 |
 |---|---|---|---|---|---|
-| MNIST | 0.964 | 0.964 | 0.962 | 0.959 | 0.949 |
-| EMNIST | 0.672 | 0.671 | 0.665 | 0.659 | 0.642 |
+| MNIST `cf10` | 0.964 | 0.964 | 0.962 | 0.959 | 0.949 |
+| EMNIST `cf10` | 0.672 | 0.671 | 0.665 | 0.659 | 0.642 |
 
 Replacing them by the next nearest points instead gave the same within 0.007.
 
-The search costs most in many dimensions, so reduce them first:
+</details>
+
+### Making the search cheaper
+
+**Reduce the dimensions first.** The search costs most in many dimensions:
 
 ```python
 from sklearn.decomposition import PCA
@@ -24,11 +61,14 @@ from sklearn.pipeline import make_pipeline
 embedding = make_pipeline(PCA(50), FVHD()).fit_transform(X)
 ```
 
-To search once for several fits of the same data, pass `memory`, a folder or a `joblib.Memory`, as in scikit-learn's pipelines. The cache is keyed on the data and on the search settings.
+**Cache it between fits.** Pass `memory`, a folder or a `joblib.Memory`, as in scikit-learn's pipelines. The cache is keyed on the data and on the search settings.
 
 ## Precomputed graphs
 
-`fit_transform` takes a graph instead of searching, as a `Graph` or as an integer array `nn_idx` of shape `(N, k)`. Graphs never include the point itself: self entries are removed, and every point needs at least `nn` other neighbours. For the full [late-phase](Method#late-phase) filter a graph needs `nn * mutual_helper_factor` columns, 32 with the defaults.
+`fit_transform` takes a graph instead of searching, either as a `Graph` or as an integer array `nn_idx` of shape `(N, k)`.
+
+- **No self edges:** graphs never include the point itself. Self entries are removed.
+- **Size:** every point needs at least `nn` other neighbours. For the full [late-phase](Late-phase#late-phase) filter a graph needs `nn * mutual_helper_factor` columns, 32 with the defaults.
 
 ```python
 import pandas as pd
@@ -39,7 +79,7 @@ graph, mutual = generator.run(nn=32)
 embedding = FVHD().fit_transform(X, graph=graph)
 ```
 
-The graph can be saved once and reloaded for later fits. `nn_count` may be smaller than the number of stored neighbours, and then the nearest ones are loaded. Files that are truncated or have rows of different lengths are rejected.
+### Save and reload
 
 ```python
 generator.save_binary("graph.bin")
@@ -48,11 +88,18 @@ graph = Graph()
 graph.load_binary("graph.bin", nn_count=32)
 ```
 
-The graph is enough to fit without the data, which then never has to fit in memory, as long as the start and the random pairs do not need `X`. `kernel="cauchy"` works without `X` too.
+- `nn_count` may be smaller than the number of stored neighbours; then the nearest ones are loaded.
+- Files that are truncated, or have rows of different lengths, are rejected.
+
+### Fit without the data
+
+The graph is enough to fit, so `X` never has to fit in memory, as long as the start and the random pairs do not need it:
 
 ```python
 embedding = FVHD(init="random", rn_targets="unit").fit_transform(None, graph=graph)
 ```
+
+`kernel="cauchy"` works without `X` too.
 
 ## File format
 
