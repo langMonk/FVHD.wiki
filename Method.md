@@ -40,7 +40,7 @@ Alternatives that did not win (3 seeds unless noted):
 
 ## Late phase
 
-For the last `mutual_neighbors_epochs` epochs (300 by default) the random pairs are off, and only mutual neighbours attract, with a force of constant size whatever their distance. A neighbour counts as mutual if the point is among its `nn * mutual_helper_factor` nearest neighbours (32 by default). A graph you pass needs that many columns for the full filter; with fewer, the filter uses the columns it has. In the mutual graph, which has the shape of the neighbour graph, a neighbour that is not mutual is replaced by the point's own index and exerts no force.
+For the last `mutual_neighbors_epochs` epochs (300 by default) the random pairs keep pushing, and only mutual neighbours attract, with a force of constant size whatever their distance. A neighbour counts as mutual if the point is among its `nn * mutual_helper_factor` nearest neighbours (32 by default). A graph you pass needs that many columns for the full filter; with fewer, the filter uses the columns it has. In the mutual graph, which has the shape of the neighbour graph, a neighbour that is not mutual is replaced by the point's own index and exerts no force.
 
 The phase sharpens the classes at the cost of global structure (5 seeds):
 
@@ -53,6 +53,7 @@ Without it, FVHD keeps about as much global structure as PCA (triplet accuracy 0
 
 Why it works this way:
 
+- **The random pairs keep pushing.** Turning them off for the late phase left `cf10` unchanged but lowered triplet accuracy from 0.631 to 0.621 on MNIST and from 0.617 to 0.596 on EMNIST, and `AUC R_NX` from 0.262 to 0.251 and from 0.224 to 0.210 (3 seeds).
 - **The force is the gradient of the Euclidean distance**, not of the L1 norm that ICCS 2023 describes. A true Manhattan force and a Huber-like force both scored lower on MNIST, EMNIST and the torus, and higher only on the grid. Many points move at the speed cap here, so the decaying step size sets how far they move; 600 late epochs scored like 300.
 - **The filter keeps the edges whose points list each other.** viskit's `Reverse` generator does the opposite: it keeps the one-sided edges, unless all of a point's edges are mutual. That lowered `cf10` from 0.964 to 0.935 on MNIST, from 0.674 to 0.604 on EMNIST and from 0.985 to 0.969 on the digits, below a late phase on the unfiltered graph (0.959, 0.643, 0.982), and raised triplet accuracy by at most 0.007 (3 seeds).
 
