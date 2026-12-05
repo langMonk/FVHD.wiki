@@ -79,5 +79,29 @@ From the defaults to `rank_decay=0.5` (5 seeds):
 
 `rank_decay=1` went further on MNIST (`AUC R_NX` 0.324 against 0.297, 3 seeds, without `spread`), but lowered `cf10` to 0.945 and EMNIST `cf100` to 0.523.
 
+### A gentler setting
+
+`rank_decay=0.25` gives about half the gain of 0.5, and leaves uniform data almost untouched. Changes against the defaults (3 seeds):
+
+| | MNIST `AUC R_NX` | EMNIST `AUC R_NX` | EMNIST `cf100` | grid `Q_NX(15)` | torus `Q_NX(15)` |
+|---|---|---|---|---|---|
+| `rank_decay=0.5` | +0.019 | +0.019 | −0.018 | −0.026 | −0.008 |
+| `rank_decay=0.25` | +0.010 | +0.010 | −0.004 | −0.004 | −0.002 |
+
+Use it when the data may have uniform regions as well as clusters.
+
+<details>
+<summary>Distance-aware weights, compared (3 seeds)</summary>
+
+Weights from each edge's length, `exp(−(d − ρ) / σ)`, with ρ the distance to the point's nearest neighbour, keep ties equal. They were tested as a way to keep the gain of rank weights without hurting the grid ([#65](https://github.com/langMonk/FVHD/issues/65)).
+
+- **Grid:** at the gain of `rank_decay=0.5`, its `Q_NX(15)` loss shrank from −0.026 to −0.005.
+- **Torus:** it lost more, −0.012 against −0.008. Its neighbours have no ties, so the weights still decay.
+- **Class purity:** EMNIST `cf100` fell as much as with rank weights, or more.
+- **At equal strength:** they scored within 0.002 of `rank_decay=0.25` everywhere.
+- **Inputs:** they need the neighbour distances, which a passed `nn_idx` does not have, so FVHD offers only rank weights.
+
+</details>
+
 ---
 ← [Late phase](Late-phase) · [Method](Method) · [Cauchy kernel](Cauchy-kernel) →
