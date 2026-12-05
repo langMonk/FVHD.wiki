@@ -73,7 +73,7 @@ With the `fast` extra the CPU runs a parallel Numba kernel.
 | On `"cuda"` | off by default, as it is untested |
 | If compiling fails | the fit warns and runs without it |
 
-Pass `compile=True` when fitting many times in one process.
+Pass `compile=True` when fitting many times in one process, or with fewer `epochs`, which can fall below these sizes (see [Choosing `epochs`](Parameters#choosing-epochs)).
 
 CUDA has not been measured, as no NVIDIA GPU was available. On one, this command reports epoch times and the peak memory from `torch.cuda.max_memory_allocated`:
 

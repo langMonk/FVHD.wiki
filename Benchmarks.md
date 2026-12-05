@@ -140,6 +140,7 @@ All are "higher is better".
 | [`d490bb6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/d490bb6.md), [`5cf4bd6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/5cf4bd6.md), [`1764c44`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/1764c44.md) | The same methods at earlier commits |
 | [`f01872e`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/f01872e.md) | FVHD with the defaults of `f01872e`, plus PCA |
 | [`v0.2.0`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/v0.2.0.md) | FVHD 0.2.0 without the late phase, with 100 late epochs (as in its `main.py`) and with its defaults, plus PCA |
+| [`epochs`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/epochs.md), [`epochs-byclass`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/epochs-byclass.md) | FVHD from 500 to 2000 epochs, on the five datasets and on EMNIST ByClass; see [Choosing `epochs`](Parameters#choosing-epochs) |
 | [`references`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/references.md) | UMAP, openTSNE, PaCMAP and TriMap on MNIST, EMNIST, the grid and the torus |
 
 ### Reproducing them

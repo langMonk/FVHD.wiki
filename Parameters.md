@@ -27,7 +27,7 @@ Pass options as keyword arguments, or keep them in one object with `FVHD(config=
 
 | Option | Default | What it does | More |
 |---|---|---|---|
-| `epochs` | 2000 | Number of epochs | |
+| `epochs` | 2000 | Number of epochs | [Choosing `epochs`](#choosing-epochs) |
 | `eta` | 0.2 | Initial step size | |
 | `schedule` | `"linear"` | How the step size changes: `"linear"` decay to zero, `"cosine"`, `"constant"` or `"autoadapt"` | see below |
 | `velocity_limit` | `True` | Cap the speed of every point | [Forces](Method#forces) |
@@ -85,3 +85,38 @@ The defaults were picked on MNIST, EMNIST, a 2D grid and a torus.
 
 > [!WARNING]
 > Fitting warns if the largest connected part of the neighbour graph holds less than 90% of the points. Parts that are not connected land arbitrarily relative to each other, so raise `nn`. The smallest `nn` that connects the graph is a lower limit, not a good choice: on the same data it scored below `nn=8`.
+
+## Choosing `epochs`
+
+> [!TIP]
+> **In short:** keep 2000 for the best class separation. For a quicker look, `epochs=1000, mutual_neighbors_epochs=200` shortens the embedding by 25–45% and the whole fit by 10–25%, at a small cost in class purity.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/langMonk/FVHD/images/epochs-dark.png">
+  <img alt="Change in cf10, cf100 and triplet accuracy on MNIST and EMNIST from 500 to 2000 epochs: class purity falls with fewer epochs, most on EMNIST, and triplet accuracy rises slightly" src="https://raw.githubusercontent.com/wiki/langMonk/FVHD/images/epochs-light.png">
+</picture>
+
+| | Default: 2000 epochs, 300 late | Fast: 1000 epochs, 200 late |
+|---|---|---|
+| MNIST fit, graph cached, MPS | 0.31 s | 0.20 s |
+| MNIST fit, graph cached, CPU | 0.94 s | 0.53 s |
+| EMNIST ByClass embedding, MPS | 3.2 s | 2.4 s |
+| MNIST `cf10` / `cf100` | 0.961 / 0.952 | 0.960 / 0.950 |
+| EMNIST `cf10` / `cf100` | 0.671 / 0.598 | 0.665 / 0.587 |
+| EMNIST ByClass `cf10` / `AUC R_NX` | 0.723 / 0.230 | 0.705 / 0.219 |
+| `triplet`, MNIST / EMNIST | 0.650 / 0.629 | 0.652 / 0.630 |
+
+The quality rows are 5 seeds, except ByClass, which is 1 seed. The times are medians of 10 compiled fits.
+
+**Why 2000 stays the default:**
+- **Class purity:** every shorter setting loses it on MNIST and EMNIST by more than one seed standard deviation. Even 1500 epochs lowers EMNIST `cf10` by 0.003 and `cf100` by 0.007.
+- **Large data:** the loss grows with the size of the data. On EMNIST ByClass, `cf10` falls by 0.018.
+- **Small saving on small data:** the neighbour search takes most of a small fit. On MNIST it takes 0.8 s, so halving the epochs shortens the whole fit only from 1.1 to 1.0 s on MPS, and from 1.7 to 1.3 s on the CPU.
+- **What gains:** global structure (`triplet`, `spearman`) rises slightly with fewer epochs. The grid, the torus and the digits score the same from 500 to 2000 epochs.
+
+**Length of the late phase:** at 1000 epochs, 200 and 300 late epochs scored alike. 150 lost more EMNIST `cf100` (0.580 against 0.587).
+
+> [!WARNING]
+> With `compile=None`, a shorter fit can fall below the size at which the step is compiled (see [GPU](Performance#gpu)). On MPS, MNIST at 1000 epochs then took 0.8 s to embed instead of 0.2 s. Pass `compile=True` with the fast setting.
+
+The sweep is in [`epochs`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/epochs.md) and [`epochs-byclass`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/epochs-byclass.md).

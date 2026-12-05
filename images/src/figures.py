@@ -251,6 +251,33 @@ def kernels(theme):
     save(fig, "kernels", theme)
 
 
+def epochs(theme):
+    t = style(theme)
+    runs = load("epochs")
+    steps = [(500, 75), (750, 112), (1000, 150), (1500, 225), (2000, 300)]
+    methods = [f"fvhd:epochs={e},mutual_neighbors_epochs={m}" for e, m in steps[:-1]] + ["fvhd"]
+    panels = [("cf10", "Class purity (cf10)"), ("cf100", "Class purity (cf100)"), ("triplet", "Global structure (triplet)")]
+    datasets = [("mnist", "MNIST"), ("emnist", "EMNIST")]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.3))
+    x = [e for e, _ in steps]
+    for ax, (key, title) in zip(axes, panels):
+        for i, (d, name) in enumerate(datasets):
+            y = [mean(runs, d, m, key) - mean(runs, d, "fvhd", key) for m in methods]
+            ax.plot(x, y, marker="o", markersize=5, linewidth=2, color=t["series"][i], label=name)
+            ax.annotate(f"{y[0]:+.3f}", (x[0], y[0]), xytext=(0, -12 if y[0] < 0 else 6),
+                        textcoords="offset points", ha="center", fontsize=8, color=t["text"])
+        ax.axhline(0, color=t["muted"], linewidth=0.8)
+        ax.set_title(title)
+        ax.set_xticks(x, [str(e) for e in x])
+        ax.set_xlim(400, 2250)
+        ax.set_xlabel("epochs (late phase 15% of them)")
+    axes[1].legend(loc="lower right", fontsize=8.5)
+    fig.text(0.0, -0.05, "Change against the default 2000 epochs; higher is better. 5 seeds each, from benchmarks/results/epochs.json.",
+             color=t["muted"], fontsize=8.5)
+    fig.tight_layout()
+    save(fig, "epochs", theme)
+
+
 def phases(theme, embeddings, labels):
     t = style(theme)
     titles = ["Main phase only\nmutual_neighbors_epochs=None", "With the late phase\nspread=None", "Defaults\nlate phase and spread"]
@@ -284,6 +311,7 @@ if __name__ == "__main__":
         speed(theme)
         recall(theme)
         kernels(theme)
+        epochs(theme)
     if len(sys.argv) > 3:
         cached = np.load(sys.argv[3])
         for theme in THEMES:
