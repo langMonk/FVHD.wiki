@@ -109,7 +109,8 @@ def comparison(theme):
 def history(theme):
     t = style(theme)
     steps = [("v0.2.0", "v0.2.0"), ("f01872e", "Paper\nfixes"), ("1764c44", "Distance\ntargets"),
-             ("5cf4bd6", "Compiled\nstep"), ("d490bb6", "Approx.\nsearch"), ("d0f452f", "Spread,\npush avg.")]
+             ("5cf4bd6", "Compiled\nstep"), ("d490bb6", "Approx.\nsearch"), ("d0f452f", "Spread,\npush avg."),
+             ("6c61189", "Metal\nkernel")]
     loaded = {c: load(c) for c, _ in steps}
     panels = [("cf10", "Class purity (cf10)"), ("auc_rnx", "Neighbourhoods (AUC R_NX)"), ("triplet", "Global structure (triplet)")]
     datasets = [("mnist", "MNIST"), ("emnist", "EMNIST")]
@@ -185,16 +186,19 @@ def speed(theme):
     rows = ["MPS, 60k", "MPS, 1M", "MPS, 10M", "CPU, 60k", "CPU, 1M"]
     series = [("v0.2.0", [1.54, 20.7, None, 3.45, 30.2]),
               ("compile=False", [0.67, 5.7, 108, 2.31, 20.2]),
-              ("compile=True", [0.097, 1.74, 76, 0.38, 6.5])]
-    fig, ax = plt.subplots(figsize=(8, 3.6))
+              ("torch.compile, 0.3.0", [0.096, 1.81, 74, None, None]),
+              ("compile=True", [0.062, 0.91, 38, 0.38, 6.5])]
+    colors = [*t["series"], t["classes"][3]]
+    fig, ax = plt.subplots(figsize=(8, 4.2))
     y = np.arange(len(rows))
-    height = 0.26
+    height = 0.21
     for i, (name, values) in enumerate(series):
         for j, v in enumerate(values):
             if v is None:
                 continue
-            ax.barh(y[j] + (i - 1) * height, v, height * 0.9, color=t["series"][i], label=name if j == 0 else None)
-            ax.annotate(f"{v:g} ms", (v, y[j] + (i - 1) * height), xytext=(4, 0), textcoords="offset points",
+            offset = (i - 1.5) * height
+            ax.barh(y[j] + offset, v, height * 0.9, color=colors[i], label=name if v == values[0] else None)
+            ax.annotate(f"{v:g} ms", (v, y[j] + offset), xytext=(4, 0), textcoords="offset points",
                         va="center", fontsize=7.5, color=t["text"])
     ax.set_xscale("log")
     ax.set_xlim(0.05, 400)
@@ -203,9 +207,9 @@ def speed(theme):
     ax.invert_yaxis()
     ax.grid(axis="y", visible=False)
     ax.set_title("Milliseconds per epoch (log scale, shorter is faster)")
-    ax.legend(loc="lower right", fontsize=8.5)
+    ax.legend(loc="upper right", fontsize=8.5)
     fig.text(0.0, -0.03, "Apple M4 Max, random graphs with nn=8, python -m benchmarks speed. "
-             "On the CPU compile=True is the Numba kernel.", color=t["muted"], fontsize=8.5)
+             "compile=True is the Metal kernel on MPS, the Numba kernel on the CPU.", color=t["muted"], fontsize=8.5)
     fig.tight_layout()
     save(fig, "speed", theme)
 

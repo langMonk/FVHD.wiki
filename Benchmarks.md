@@ -27,7 +27,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/langMonk/FVHD/images/history-dark.png">
-  <img alt="Line charts of FVHD's cf10, AUC R_NX, triplet accuracy and fit time across six milestones from v0.2.0 to d0f452f" src="https://raw.githubusercontent.com/wiki/langMonk/FVHD/images/history-light.png">
+  <img alt="Line charts of FVHD's cf10, AUC R_NX, triplet accuracy and fit time across seven milestones from v0.2.0 to 6c61189" src="https://raw.githubusercontent.com/wiki/langMonk/FVHD/images/history-light.png">
 </picture>
 
 | Step | What changed | Effect |
@@ -37,6 +37,7 @@
 | `1764c44` → `5cf4bd6` | The device engine with a compiled step | Every score stayed within the seed spread. MNIST and EMNIST embedded in 0.2 s instead of 1.5 s on MPS, and the peak memory fell from 1.2 to 0.5 GiB per million points |
 | `5cf4bd6` → `d490bb6` | Approximate search, the Numba kernel, shifted random pairs and the point order | Every score stayed within the seed spread, and the graph of MNIST took 0.8 s instead of 1.2 s |
 | `d490bb6` → `d0f452f` | The [averaged late push](Late-phase#late-phase), [`rn_target_exponent=1.5`](Random-pair-targets#the-exponent) and [`spread=0.5`](Late-phase#spread) | `Q_NX(15)` and `AUC R_NX` rose on all five datasets: MNIST 0.230 → 0.266 and 0.261 → 0.302, EMNIST 0.245 → 0.274 and 0.224 → 0.248. Triplet accuracy rose too. `cf10` stayed within 0.003; `cf100` fell by 0.007 on MNIST and 0.023 on EMNIST. A fit of MNIST, graph and embedding, took 4% longer on MPS and 3% longer on the CPU |
+| `d0f452f` → `6c61189` | The [Metal kernel](Performance#metal-kernel) on MPS | Every score stayed within the seed spread. MNIST and EMNIST embedded in 0.2 s instead of 0.3 s on MPS, EMNIST ByClass in 2.6 s instead of 3.3 s and HIGGS in 82 s instead of 136 s |
 
 ## Running
 
@@ -89,9 +90,9 @@ This fits random graphs (`nn=8`, 16 random features) and prints one row per size
 | Column | Meaning |
 |---|---|
 | `Setup [s]` | a 2-epoch fit without compiling: mostly the PCA start and the random-pair targets |
-| `Compile [s]` | how much longer the same fit takes compiled, after a small compiled fit has loaded the compiler. Sizes in PyTorch's on-disk cache of compiled kernels take almost nothing |
+| `Compile [s]` | how much longer the same fit takes compiled, after a small compiled fit has loaded the compiler. For the Metal kernel this is building its edge lists. With `torch.compile`, sizes in PyTorch's on-disk cache of compiled kernels take almost nothing |
 | `Main [ms]`, `Late [ms]` | milliseconds per epoch of each phase, from the difference between fits of 100 and 600 epochs, median over `--repeats` |
-| `Peak [MiB]` | the most device memory held during a 30-epoch fit with both phases. On CUDA it comes from `torch.cuda.max_memory_allocated`. On MPS it is read after every operation, so it is left out for compiled fits, which run few operations |
+| `Peak [MiB]` | the most device memory held during a 30-epoch fit with both phases. On CUDA it comes from `torch.cuda.max_memory_allocated`. On MPS it is read after every operation, which also sees the Metal kernel's buffers |
 
 FVHD options go after `--options`, for example `--options rn_targets=unit`. Random graphs have no locality, so they show the slowest case; real graphs gain from the [point order](Performance#point-order).
 
@@ -134,9 +135,10 @@ All are "higher is better".
 
 | File | Contents |
 |---|---|
-| [`comparison`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison.md), [`comparison-cpu`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison-cpu.md) | FVHD on MPS and on the CPU, UMAP and openTSNE, on MNIST and EMNIST, at `d0f452f` |
+| [`comparison`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison.md), [`comparison-cpu`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/comparison-cpu.md) | FVHD on MPS and on the CPU, UMAP and openTSNE, on MNIST and EMNIST. FVHD on MPS at `6c61189`, the rest at `d0f452f` |
 | [`emnist-byclass`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/emnist-byclass.md), [`emnist-byclass-cpu`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/emnist-byclass-cpu.md) | The same methods on all 814,255 images of EMNIST ByClass, one seed |
 | [`d0f452f`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/d0f452f.md) | **The FVHD baseline:** the defaults, unit targets, the Cauchy kernel, no late phase, no `spread` and `rank_decay=0.5`, plus PCA, on MNIST, EMNIST, the grid, the torus and the digits |
+| [`6c61189`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/6c61189.md) | The defaults with the Metal kernel on MPS, on MNIST, EMNIST, the digits, the grid and the torus |
 | [`d490bb6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/d490bb6.md), [`5cf4bd6`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/5cf4bd6.md), [`1764c44`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/1764c44.md) | The same methods at earlier commits |
 | [`f01872e`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/f01872e.md) | FVHD with the defaults of `f01872e`, plus PCA |
 | [`v0.2.0`](https://github.com/langMonk/FVHD/blob/main/benchmarks/results/v0.2.0.md) | FVHD 0.2.0 without the late phase, with 100 late epochs (as in its `main.py`) and with its defaults, plus PCA |
