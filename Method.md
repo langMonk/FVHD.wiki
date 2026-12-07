@@ -43,7 +43,7 @@ stress = Σ over neighbour pairs of d²  +  c · Σ over random pairs of (t − 
 | | Main phase | Late phase |
 |---|---|---|
 | Epochs, by default | first 1,700 | last 300 (`mutual_neighbors_epochs`) |
-| Neighbour pull | all `nn` edges, grows with distance | mutual edges only, constant size |
+| Neighbour pull | all `nn` edges, grows with distance | mutual edges both ways, the others one way; constant size, falling beyond 8% of the width |
 | Random pairs | toward their targets | keep pushing, averaged over epochs |
 | `spread` | – | pushes points out of crowded places |
 | Keeps | global structure | class separation |
@@ -73,11 +73,11 @@ Each row turns one part off, or one option on, starting from the defaults:
 ## Late phase
 
 - **When:** the last `mutual_neighbors_epochs` epochs, 300 by default.
-- **Pull:** only mutual neighbours attract, with a force of constant size.
+- **Pull:** mutual neighbours pull each other, and the other neighbours pull one way at a quarter of the weight, with a force of constant size up to 8% of the layout's width.
 - **Push:** random pairs keep pushing, with a running average of their force.
-- **Effect:** MNIST `cf10` rises from 0.648 to 0.961. Set `mutual_neighbors_epochs=None` when global structure matters more than the classes.
+- **Effect:** MNIST `cf10` rises from 0.648 to 0.962. Set `mutual_neighbors_epochs=None` when global structure matters more than the classes.
 
-→ [Late phase](Late-phase#late-phase): the mutual filter, the averaged push and why it works this way.
+→ [Late phase](Late-phase#late-phase): the mutual filter, one-way edges, the averaged push and why it works this way.
 
 ## Spread
 

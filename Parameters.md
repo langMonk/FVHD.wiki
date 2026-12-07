@@ -19,7 +19,7 @@ Pass options as keyword arguments, or keep them in one object with `FVHD(config=
 | `kernel` | `"stress"` | Force along the edges: `"stress"` or the heavy-tailed `"cauchy"` | [Cauchy kernel](Cauchy-kernel) |
 | `mutual_neighbors_epochs` | 300 | Length of the late phase, in epochs. `None` turns it off. Ignored with an `optimizer` | [Late phase](Late-phase) |
 | `spread` | 0.5 | How hard the late phase pushes points out of crowded places. `None` or 0 turns it off. Only with `n_components=2` | [Spread](Late-phase#spread) |
-| `mutual_helper_factor` | 4 | Size of the late-phase helper graph, in multiples of `nn` | [Late phase](Late-phase#late-phase) |
+| `mutual_helper_factor` | 4 | Neighbours searched to tell which late-phase edges are mutual, in multiples of `nn` | [Late phase](Late-phase#late-phase) |
 | `shared_neighbors` | `None` | Weight each edge by the neighbours its two points share, counting this many per point (at least `nn`). `None` turns it off | [Shared-neighbour weights](Edge-weights#shared-neighbour-weights) |
 | `rank_decay` | `None` | Weight the edge to a point's r-th nearest neighbour by r^-`rank_decay`, scaled to a mean of 1. Multiplies the `shared_neighbors` weights | [Rank weights](Edge-weights#rank-weights) |
 
